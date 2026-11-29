@@ -85,35 +85,61 @@ function fullBackup(array $config, string $output, Logger $logger): void
     echo "Creating full database backup...\n";
     
     $dbConfig = $config['db'];
-    $host = $dbConfig['host'];
-    $port = $dbConfig['port'] ?? 3306;
-    $database = $dbConfig['database'];
-    $user = $dbConfig['user'];
-    $password = $dbConfig['password'];
-    
+    $host = (string) ($dbConfig['host'] ?? 'localhost');
+    $port = (int) ($dbConfig['port'] ?? 3306);
+    $database = (string) ($dbConfig['database'] ?? '');
+    $user = (string) ($dbConfig['username'] ?? $dbConfig['user'] ?? '');
+    $password = (string) ($dbConfig['password'] ?? '');
+
+    if ($database === '' || $user === '') {
+        throw new RuntimeException("Database name and username must be set in config/config.php");
+    }
+
     // Create output directory if needed
     $dir = dirname($output);
     if (!is_dir($dir)) {
-        mkdir($dir, 0755, true);
+        mkdir($dir, 0700, true);
     }
-    
-    // Build mysqldump command
+
+    // Credentials go in a private options file so the password is not visible in the
+    // process list; it must be the first option given to mysqldump
+    $optionsFile = tempnam(sys_get_temp_dir(), 'ccb');
+    chmod($optionsFile, 0600);
+    $quote = fn(string $v) => '"' . addcslashes($v, "\\\"") . '"';
+    file_put_contents($optionsFile, "[client]\nuser={$quote($user)}\npassword={$quote($password)}\n");
+    $errorFile = tempnam(sys_get_temp_dir(), 'ccb');
+
+    // Create the dump file private to its owner: it holds donor personal data
+    $oldUmask = umask(0077);
+
+    // stderr goes to its own file so warnings cannot end up inside the dump
     $cmd = sprintf(
-        'mysqldump --host=%s --port=%d --user=%s --password=%s --single-transaction --routines --triggers %s > %s 2>&1',
+        'mysqldump --defaults-extra-file=%s --host=%s --port=%d --single-transaction --routines --triggers %s > %s 2> %s',
+        escapeshellarg($optionsFile),
         escapeshellarg($host),
         $port,
-        escapeshellarg($user),
-        escapeshellarg($password),
         escapeshellarg($database),
-        escapeshellarg($output)
+        escapeshellarg($output),
+        escapeshellarg($errorFile)
     );
-    
-    exec($cmd, $cmdOutput, $returnCode);
-    
-    if ($returnCode !== 0) {
-        throw new RuntimeException("mysqldump failed: " . implode("\n", $cmdOutput));
+
+    try {
+        exec($cmd, $cmdOutput, $returnCode);
+        $errors = trim((string) file_get_contents($errorFile));
+    } finally {
+        umask($oldUmask);
+        @unlink($optionsFile);
+        @unlink($errorFile);
     }
-    
+
+    if ($returnCode !== 0) {
+        @unlink($output);
+        throw new RuntimeException("mysqldump failed: " . ($errors !== '' ? $errors : "exit code $returnCode"));
+    }
+    if ($errors !== '') {
+        echo "mysqldump warnings:\n$errors\n";
+    }
+
     $size = filesize($output);
     $sizeFormatted = formatBytes($size);
     
