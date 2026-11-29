@@ -9,6 +9,8 @@ use CharityCashbook\Charity\FundService;
 use CharityCashbook\Charity\TransactionService;
 use CharityCashbook\Charity\GiftAidService;
 use CharityCashbook\Charity\FinancialYear;
+use CharityCashbook\Charity\OpeningDateWarning;
+use CharityCashbook\Core\DatabaseInterface;
 use CharityCashbook\Core\Money;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -39,7 +41,9 @@ class DashboardController extends BaseController
         $funds = [];
         $totalsByType = array_fill_keys(FundService::FUND_TYPES, 0);
         $totalBalancePence = 0;
+        $openingWarnings = [];
         if ($can('funds.view')) {
+            $openingWarnings = OpeningDateWarning::forFunds($this->get(DatabaseInterface::class), $charityId);
             $funds = $fundService->getAllBalances($charityId);
             foreach ($funds as $fund) {
                 $pence = Money::toPence($fund['balance']);
@@ -84,6 +88,7 @@ class DashboardController extends BaseController
                 'financial_year_start' => $yearStart,
                 'financial_year_end' => $yearEnd,
                 'giftaid_summary' => $giftAidSummary,
+                'opening_warnings' => $openingWarnings,
             ]
         ));
     }

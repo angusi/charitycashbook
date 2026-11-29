@@ -9,6 +9,8 @@ use CharityCashbook\Charity\FundService;
 use CharityCashbook\Charity\AuditService;
 use CharityCashbook\Charity\BooksLock;
 use CharityCashbook\Charity\FinancialYear;
+use CharityCashbook\Charity\OpeningDateWarning;
+use CharityCashbook\Core\DatabaseInterface;
 use CharityCashbook\Core\Money;
 use CharityCashbook\Core\Exceptions\ValidationException;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -57,6 +59,7 @@ class FundController extends BaseController
                 'total_balance' => $totalBalance,
                 'total_receipts' => $totalReceipts,
                 'total_payments' => $totalPayments,
+                'opening_warnings' => OpeningDateWarning::forFunds($this->get(DatabaseInterface::class), $charityId),
             ]
         ));
     }
@@ -140,6 +143,7 @@ class FundController extends BaseController
             [
                 'fund' => $fund,
                 'fund_types' => FundService::FUND_TYPES,
+                'opening_warnings' => OpeningDateWarning::forFunds($this->get(DatabaseInterface::class), $charityId, $fundId),
             ]
         ));
     }
@@ -218,11 +222,22 @@ class FundController extends BaseController
             ]);
             
             $this->flash('success', 'Fund updated successfully.');
+            $this->flashOpeningWarnings($charityId, $fundId);
             return $this->redirect($response, "/charity/$charityId/funds");
             
         } catch (ValidationException $e) {
             $this->flash('error', implode(', ', $e->getErrors()));
             return $this->redirect($response, "/charity/$charityId/funds/$fundId/edit");
+        }
+    }
+
+    /**
+     * Warn straight after saving if the opening-balance date leaves transactions out
+     */
+    private function flashOpeningWarnings(int $charityId, int $fundId): void
+    {
+        foreach (OpeningDateWarning::forFunds($this->get(DatabaseInterface::class), $charityId, $fundId) as $warning) {
+            $this->flash('warning', OpeningDateWarning::asText($warning));
         }
     }
 

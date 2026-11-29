@@ -12,6 +12,8 @@ use CharityCashbook\Charity\AuditService;
 use CharityCashbook\Charity\ModuleService;
 use CharityCashbook\Charity\BooksLock;
 use CharityCashbook\Charity\FinancialYear;
+use CharityCashbook\Charity\OpeningDateWarning;
+use CharityCashbook\Core\DatabaseInterface;
 use CharityCashbook\Core\Money;
 use CharityCashbook\Core\Exceptions\ValidationException;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -40,6 +42,7 @@ class CashBookController extends BaseController
             $this->getCommonTemplateData($request),
             [
                 'summary' => $summary,
+                'opening_warnings' => OpeningDateWarning::forCashBooks($this->get(DatabaseInterface::class), (int) $charity['id']),
                 'active_nav' => 'cashbooks',
             ]
         ));
@@ -268,6 +271,7 @@ class CashBookController extends BaseController
                 'reconciliations' => $reconciliations,
                 'last_reconciliation' => $lastReconciliation,
                 'unreconciled_count' => $unreconciledCount,
+                'opening_warnings' => OpeningDateWarning::forCashBooks($this->get(DatabaseInterface::class), (int) $charity['id'], $cashBookId),
                 'active_nav' => 'cashbooks',
             ]
         ));
@@ -291,6 +295,7 @@ class CashBookController extends BaseController
             $this->getCommonTemplateData($request),
             [
                 'cash_book' => $cashBook,
+                'opening_warnings' => OpeningDateWarning::forCashBooks($this->get(DatabaseInterface::class), (int) $charity['id'], $cashBookId),
                 'active_nav' => 'cashbooks',
             ]
         ));
@@ -359,6 +364,9 @@ class CashBookController extends BaseController
             );
 
             $this->flash('success', 'Cash book updated successfully.');
+            foreach (OpeningDateWarning::forCashBooks($this->get(DatabaseInterface::class), (int) $charity['id'], $cashBookId) as $warning) {
+                $this->flash('warning', OpeningDateWarning::asText($warning));
+            }
             return $this->redirect($response, "/charity/{$charity['id']}/cashbooks/{$cashBookId}");
         } catch (ValidationException $e) {
             $this->flash('error', implode(' ', $e->getErrors()));

@@ -1,0 +1,17 @@
+{# Transactions left out by an opening-balance date. Expects opening_warnings; can_edit shows Edit links. #}
+{% if opening_warnings is defined and opening_warnings is not empty %}
+<div class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded mb-4">
+    <p class="font-medium">Some transactions are not counted because of an opening balance date</p>
+    <ul class="mt-2 space-y-2 text-sm">
+        {% for w in opening_warnings %}
+            <li>
+                {{ w.summary }}
+                {% for action in w.actions %}<span class="block mt-1">{{ action }}</span>{% endfor %}
+                {% if can_edit|default(false) and w.url %}
+                    <a href="{{ w.url }}" class="underline font-medium">Edit {{ w.name }}</a>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

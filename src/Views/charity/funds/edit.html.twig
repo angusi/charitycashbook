@@ -10,6 +10,7 @@
     </div>
 
     {% include 'components/flash.html.twig' %}
+    {% include 'components/opening_date_warnings.html.twig' %}
 
     <div class="bg-white rounded-lg shadow p-6">
         <form method="post" action="/charity/{{ charity.id }}/funds/{{ fund.id }}">
