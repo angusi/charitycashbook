@@ -60,8 +60,8 @@
     {% endif %}
 
     {% if permissions.giftaid_view %}
-    <!-- Gift Aid Claimable -->
-    <div class="bg-white rounded-lg shadow p-6">
+    <!-- Gift Aid Claimable (all unclaimed donations; opens the Gift Aid page) -->
+    <a href="/charity/{{ charity.id }}/giftaid" class="block bg-white rounded-lg shadow p-6 hover:bg-gray-50">
         <div class="flex items-center">
             <div class="flex-shrink-0 bg-purple-100 rounded-md p-3">
                 <svg class="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -71,11 +71,9 @@
             <div class="ml-4">
                 <p class="text-sm font-medium text-gray-500">Gift Aid Claimable</p>
                 <p class="text-2xl font-semibold text-gray-900">£{{ giftaid_claimable|default(0)|number_format(2) }}</p>
-                <p class="text-xs text-gray-500">All unclaimed donations; £{{ giftaid_summary.total_giftaid|default(0)|number_format(2) }} from this financial year</p>
-                <a href="/charity/{{ charity.id }}/giftaid" class="text-xs text-blue-600 hover:text-blue-800">Go to Gift Aid</a>
             </div>
         </div>
-    </div>
+    </a>
     {% endif %}
 </div>
 

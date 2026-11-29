@@ -227,11 +227,10 @@ class PageRenderIntegrationTest extends BaseIntegrationTest
             'recent_transactions' => $this->getService(TransactionService::class)->getTransactions($charityId, ['limit' => 10]),
             'ytd_receipts' => 0.0,
             'ytd_payments' => 0.0,
-            'giftaid_summary' => $this->getService(GiftAidService::class)->calculateEligibleTotals($charityId, '2025-04-01', '2026-03-31'),
             'giftaid_claimable' => $this->getService(GiftAidService::class)->calculateClaimableAmount($charityId),
         ]);
         $this->assertStringContainsString('Fund Balances', $html);
-        $this->assertStringContainsString('All unclaimed donations', $html);
+        $this->assertStringContainsString('href="/charity/' . $charityId . '/giftaid" class="block', $html);
 
         $html = $this->render('charity/settings/index.html.twig', [
             'books' => [
