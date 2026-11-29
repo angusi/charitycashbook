@@ -69,9 +69,14 @@ class DashboardController extends BaseController
             }
         }
 
-        $giftAidSummary = $can('giftaid.view')
-            ? $giftAidService->calculateEligibleTotals($charityId, $yearStart, $today)
-            : null;
+        // Any donation not yet claimed can be claimed, whatever year it is in, so the headline
+        // figure is the same total as the Gift Aid page; this year's share is shown beneath it
+        $giftAidSummary = null;
+        $giftAidClaimable = null;
+        if ($can('giftaid.view')) {
+            $giftAidSummary = $giftAidService->calculateEligibleTotals($charityId, $yearStart, $today);
+            $giftAidClaimable = $giftAidService->calculateClaimableAmount($charityId);
+        }
 
         $view = Twig::fromRequest($request);
         return $view->render($response, 'charity/dashboard.html.twig', array_merge(
@@ -88,6 +93,7 @@ class DashboardController extends BaseController
                 'financial_year_start' => $yearStart,
                 'financial_year_end' => $yearEnd,
                 'giftaid_summary' => $giftAidSummary,
+                'giftaid_claimable' => $giftAidClaimable,
                 'opening_warnings' => $openingWarnings,
             ]
         ));
