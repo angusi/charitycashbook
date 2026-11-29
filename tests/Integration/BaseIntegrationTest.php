@@ -83,12 +83,18 @@ abstract class BaseIntegrationTest extends TestCase
     protected function tearDown(): void
     {
         // Clean up test data in reverse dependency order
+        self::$db->execute("DELETE FROM giftaid_corrections WHERE 1=1");
+        self::$db->execute("DELETE FROM membership_dues WHERE 1=1");
+        self::$db->execute("DELETE FROM members WHERE 1=1");
+        self::$db->execute("DELETE FROM membership_types WHERE 1=1");
         self::$db->execute("DELETE FROM transaction_audit WHERE 1=1");
         self::$db->execute("DELETE FROM giftaid_claim_items WHERE 1=1");
         self::$db->execute("DELETE FROM transaction_cashbook_entries WHERE 1=1");
         self::$db->execute("DELETE FROM transaction_category_entries WHERE 1=1");
         self::$db->execute("DELETE FROM transaction_fund_entries WHERE 1=1");
         self::$db->execute("DELETE FROM transactions WHERE 1=1");
+        self::$db->execute("DELETE FROM cash_book_reconciliations WHERE 1=1");
+        self::$db->execute("DELETE FROM cash_books WHERE 1=1");
         self::$db->execute("DELETE FROM declarations WHERE 1=1");
         self::$db->execute("DELETE FROM donors WHERE 1=1");
         self::$db->execute("DELETE FROM giftaid_claims WHERE 1=1");
@@ -186,7 +192,8 @@ abstract class BaseIntegrationTest extends TestCase
                 $c->get(DatabaseInterface::class),
                 $c->get(Logger::class),
                 $c->get(\CharityCashbook\Charity\CategoryService::class),
-                $c->get(\CharityCashbook\Charity\AuditService::class)
+                $c->get(\CharityCashbook\Charity\AuditService::class),
+                $c->get(\CharityCashbook\Charity\DonorService::class)
             )
         );
         
@@ -195,7 +202,16 @@ abstract class BaseIntegrationTest extends TestCase
         );
         
         $container->set(\CharityCashbook\Charity\CashBookService::class, fn($c) => 
-            new \CharityCashbook\Charity\CashBookService($c->get(DatabaseInterface::class))
+            new \CharityCashbook\Charity\CashBookService($c->get(DatabaseInterface::class), $c->get(Logger::class))
+        );
+
+        $container->set(\CharityCashbook\Charity\ReportService::class, fn($c) => 
+            new \CharityCashbook\Charity\ReportService(
+                $c->get(DatabaseInterface::class),
+                $c->get(\CharityCashbook\Charity\FundService::class),
+                $c->get(\CharityCashbook\Charity\CategoryService::class),
+                $c->get(\CharityCashbook\Charity\CashBookService::class)
+            )
         );
         
         $container->set(\CharityCashbook\Charity\GiftAidService::class, fn($c) => 
